@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from runtime.preferences import PreferenceStore, control
+from runtime.preferences import DEFAULTS, PreferenceStore, control
 
 
 def main() -> int:
@@ -17,8 +17,9 @@ def main() -> int:
     parser.add_argument("--unavailable-reason")
     parser.add_argument("--session", default='{}', help="current conversation state as JSON")
     parser.add_argument("--scope", choices=("session", "project"), default="session")
-    parser.add_argument("--field", choices=("all", "level", "coaching_enabled", "coding_mode"), default="all")
-    parser.add_argument("action", choices=("status", "set-level", "set-coding-mode", "pause", "resume", "use-project", "reset"))
+    parser.add_argument("--field", choices=("all", *DEFAULTS), default="all")
+    parser.add_argument("action", choices=("status", "set-level", "set-coding-mode", "set-engineering-dialogue",
+                                           "pause", "resume", "use-project", "reset"))
     parser.add_argument("value", nargs="?")
     arguments = parser.parse_args()
     try:

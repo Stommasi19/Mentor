@@ -30,6 +30,24 @@ a failure, and justify a review comment. Shipping a working change and learning
 from it are separate outcomes. Neither generated explanations nor passing tests
 establish the learner's understanding.
 
+
+## Engineering decisions and deliberate practice
+
+Engineering dialogue is a project or session opt-in. It can run with manual or
+assisted coding while coaching is active. The developer owns the design
+decisions, and the coding mode and explicit task agreement allocate implementation.
+Mentor tests each consequential decision against the developer’s goals,
+constraints, evidence and failure predictions. A supported decision can stay in
+place. New contradictory evidence or a materially changed requirement may reopen
+the discussion. Trivial changes use the ordinary working loop.
+
+A developer can also investigate existing code using predictions, isolated
+experiments and evidence-backed diagnosis. The same dialogue applies to repair
+choices when a repair is in scope. A short local checkpoint captures the actual
+decision and checked revision for later continuation. This record is about the
+task and can distinguish reasoning with assistance from an independent explanation.
+See the [canonical workflow](../core/workflows/engineering.md).
+
 ## Creating and understanding projects
 
 Both uses are core Mentor behavior. During creation, help define a useful behavior,

@@ -61,6 +61,25 @@ contributions, final diff, commands/results, criterion judgments, and limitation
 Record failed runs too. Keep raw local transcripts outside public Git; publish
 sanitized examples only through a separately requested release/demo task.
 
+## Engineering dialogue evidence
+
+Run `python3 -m unittest discover -s tests -v` for preference compatibility,
+checkpoint storage, legal progression, explicit bypass, stale revision handling
+and the Codex process contract. Use the
+[engineering fixture](../fixtures/engineering-dialogue/README.md) for scripted
+conversations. Observe actual workflow delivery and responses. Check that the
+agent can challenge an already appropriate proposal, follow up on a misconception,
+accept an alternative that meets the goals, and reopen discussion after a
+material change. Check that code stays untouched until the developer selects
+or explicitly delegates the decision, and that routine work keeps moving.
+
+Run the deliberate investigation with an actual synthetic outage check.
+Record the ordering of prediction, experiment, diagnosis and any discussion
+of repairs. Verify the code or report against the exact fixture snapshot.
+Distinguish process tests, host hook receipts, dialogue observations, generated
+code checks and independently demonstrated human understanding.
+See [engineering evidence](evidence/engineering-judgment.md).
+
 ## Reusable fixture
 
 Start with a tiny C# expense-summary project: records containing a date, category,

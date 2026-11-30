@@ -53,7 +53,7 @@ class InterviewContractTests(unittest.TestCase):
         self.assertEqual(self.context().returncode, 0)
         self.assertFalse(self.data.exists())
         preferences = PreferenceStore(str(self.data), self.project_id)
-        preferences.write({"level": "junior", "coaching_enabled": True, "coding_mode": "assisted"})
+        preferences.write({"level": "junior", "coaching_enabled": True, "coding_mode": "assisted", "engineering_dialogue": False})
         saved = preferences.path.read_bytes()
         session = {"overrides": {"level": "senior", "coaching_enabled": False,
                                  "coding_mode": "manual"}, "unsaved": []}
@@ -65,7 +65,7 @@ class InterviewContractTests(unittest.TestCase):
         self.assertEqual(Path(context["workflow_path"]).read_text(), "Current relocated workflow: café")
         self.assertEqual(context["status"]["session"], session)
         self.assertEqual(context["status"]["effective"], {"level": "senior", "coaching_enabled": False,
-                                                        "coding_mode": "manual"})
+                                                        "coding_mode": "manual", "engineering_dialogue": False})
         self.assertEqual(preferences.path.read_bytes(), saved)
         self.assertFalse((preferences.path.parent / "plans").exists())
         # Execute the shell-quoted command from another cwd with no hook environment.
@@ -73,7 +73,7 @@ class InterviewContractTests(unittest.TestCase):
                                 shell=True, cwd=self.root, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["effective"], {"level": "junior", "coaching_enabled": True,
-                                                               "coding_mode": "assisted"})
+                                                               "coding_mode": "assisted", "engineering_dialogue": False})
 
     def test_context_resource_and_configuration_failures_supply_no_success_result(self):
         for name in ("core/policy.md", "core/workflows/interview.md"):

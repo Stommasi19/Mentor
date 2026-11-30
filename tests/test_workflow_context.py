@@ -26,7 +26,8 @@ class WorkflowContextTests(unittest.TestCase):
             data = root / 'data'
             project_id = resolve_project(str(workspace))
             store = PreferenceStore(str(data), project_id)
-            store.write({'level': 'junior', 'coaching_enabled': True, 'coding_mode': 'manual'})
+            store.write({'level': 'junior', 'coaching_enabled': True, 'coding_mode': 'manual',
+                         'engineering_dialogue': False})
             original = store.path.read_bytes()
             session = {'overrides': {'level': 'senior', 'coaching_enabled': False}, 'unsaved': []}
             for name, kind, filename in (('mentor-review', 'review', 'review.md'),

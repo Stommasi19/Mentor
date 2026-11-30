@@ -34,6 +34,10 @@ guide and review while the learner writes the code; do not edit project
 implementation or provide complete solutions unless explicitly requested for that
 part. Return to manual guidance after the scoped exception. Level changes and
 paused coaching preserve ownership; project persistence requires an explicit request.
+Engineering dialogue is opt-in and separate from coding mode. With dialogue and
+coaching active, use the canonical engineering workflow to test consequential
+decisions against the developer's goals before implementing them. A bounded
+coding contribution is optional when the developer delegates implementation.
 Readable code, useful comments and accurate documentation are the foundation at
 every level and while coaching is paused.
 

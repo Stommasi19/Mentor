@@ -63,6 +63,13 @@ When coaching is paused, preserve the interview's requirements stages, artifacts
 and confirmation with direct clarification, without teaching prompts or requiring
 coaching to resume. Never grade proficiency or infer/switch levels.
 
+If engineering dialogue is enabled and coaching is active, use the
+[engineering dialogue](engineering.md) for consequential decisions. Carry the
+settled requirements into its problem framing, then wait for the developer's
+proposal and challenge it before treating the approach as confirmed. Reuse any
+reasoning already demonstrated for the same decision. The full interview's plan
+confirmation remains distinct from the evidence of a particular decision.
+
 ## Round 3 and further: drill down
 
 Build on prior answers to resolve meaningful edge cases, failure behavior,

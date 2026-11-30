@@ -72,6 +72,8 @@ class PrivatePluginTests(unittest.TestCase):
                     self.assertEqual(loaded['status']['effective']['coding_mode'], 'manual')
                     self.assertTrue(Path(loaded['workflow_path']).is_relative_to(cached))
                 self.assertEqual(command(control + ['status'])['effective']['coding_mode'], 'manual')
+                engineering = context.split('Engineering checkpoints: ', 1)[1].split(' (pass', 1)[0]
+                self.assertEqual(command([*shlex.split(engineering), 'list']), {'tasks': []})
             finally:
                 unavailable_source.rename(source)
 

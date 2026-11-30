@@ -16,10 +16,10 @@ visible warning; a missing/invalid core resource fails the hook. A host can
 continue after a hook error; do not interpret an open session as proof
 that Mentor loaded.
 
-It also validates the interview, review, feedback and PR-understanding workflows
-and supplies concise explicit-only native skill guidance. Full instructions load through skill invocation
-rather than enlarging every session's context. A missing, empty, or
-invalid-encoding interview resource fails visibly like the other core resources.
+It also validates the interview, review, feedback, PR-understanding and
+engineering workflows. It supplies explicit skill guidance and a path to the
+opt-in engineering workflow. Long workflow instructions load on demand. Missing,
+empty, or invalid-encoding resources fail visibly.
 
 `development_config.py` prints a native hook definition with absolute, shell-quoted
 interpreter and handler paths. It does not install anything or change trust.
@@ -146,6 +146,8 @@ The agent runs the delivered base shell command with the current session object:
 ```
 
 Other action forms: `pause`, `resume`, `status`, `set-coding-mode manual`,
+`set-engineering-dialogue on`, `set-engineering-dialogue off`,
+`--scope project set-engineering-dialogue on`, `--field engineering_dialogue use-project`,
 `set-coding-mode assisted`, `--scope project set-coding-mode manual`, `use-project`,
 `--field level use-project`, `--field coaching_enabled use-project`,
 `--field coding_mode use-project`,
@@ -189,6 +191,24 @@ paths with spaces, an apostrophe, and a dollar sign. They also exercise missing,
 empty, invalid-encoding resources, invalid events/controls, real project identity,
 field precedence and storage failures. They do not simulate a host trace or
 certify generated code quality.
+
+## Engineering dialogue
+
+The existing startup hook supplies the canonical engineering workflow path and
+the shell-quoted checkpoint command. The explicit workflow contexts also return
+those locations. Say “Turn engineering dialogue on” to opt in for this
+conversation. Say “Save engineering dialogue on for this project” for future
+sessions. The feature applies with active coaching regardless of coding mode.
+No separate skill is needed for ordinary engineering decisions. Ask for an
+engineering investigation of an existing component to use the experimental flow.
+
+To inspect records, use the delivered checkpoint command with `list` or
+`show --task-id ID`. Before mutations pass the current preference `--session`,
+then `start --task LABEL --kind decision|investigation` or
+`record --task-id ID --version LAST_VERSION --stage STAGE`. Begin with the
+[workflow and JSON contract](../../core/workflows/engineering.md). State changes
+validate recorded progression and versioned evidence. The host has no
+edit-blocking hook for these decisions.
 
 ## Review, feedback and PR understanding
 

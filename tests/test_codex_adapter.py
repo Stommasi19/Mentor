@@ -72,7 +72,7 @@ class CodexAdapterContractTests(unittest.TestCase):
                                         cwd=self.checkout, capture_output=True, text=True, check=True)
                 result_status = json.loads(status.stdout)
                 self.assertEqual(result_status["effective"], {"level": "junior", "coaching_enabled": True,
-                                                            "coding_mode": "assisted"})
+                                                            "coding_mode": "assisted", "engineering_dialogue": False})
                 self.assertEqual(result_status["preference_path"], str(self.data_root.resolve() / "projects" /
                     hashlib.sha256(os.fsencode(self.workspace.resolve())).hexdigest() /
                     "preferences.json"))
@@ -84,7 +84,7 @@ class CodexAdapterContractTests(unittest.TestCase):
         workflow = self.policy.parent / "workflows" / "controls.md"
         interview = self.policy.parent / "workflows" / "interview.md"
         new_workflows = [self.policy.parent / "workflows" / name
-                         for name in ("review.md", "feedback.md", "pr-understanding.md")]
+                         for name in ("review.md", "feedback.md", "pr-understanding.md", "engineering.md")]
         for resource in (self.policy, workflow, interview, *new_workflows):
             original = resource.read_bytes()
             for content in (None, b"  \n", b"\xff"):

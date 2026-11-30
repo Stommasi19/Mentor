@@ -17,7 +17,16 @@ import tempfile
 LEVELS = ("junior", "mid-level", "senior")
 LEGACY_LEVELS = {"guided": "junior", "supported": "mid-level", "independent": "senior"}
 CODING_MODES = ("manual", "assisted")
-DEFAULTS = {"level": "junior", "coaching_enabled": True, "coding_mode": "assisted"}
+DEFAULTS = {
+    "level": "junior", "coaching_enabled": True, "coding_mode": "assisted",
+    "engineering_dialogue": False,
+}
+PREFERENCE_FIELDS = {
+    1: {"level", "coaching_enabled"},
+    2: {"level", "coaching_enabled"},
+    3: {"level", "coaching_enabled", "coding_mode"},
+    4: set(DEFAULTS),
+}
 
 
 def canonical_level(value: str) -> str:
@@ -68,8 +77,9 @@ def resolve_data_root(value: str) -> Path:
 def validate_values(values: dict) -> None:
     if (set(values) != set(DEFAULTS) or values.get("level") not in LEVELS
             or type(values.get("coaching_enabled")) is not bool
-            or values.get("coding_mode") not in CODING_MODES):
-        raise ValueError("expected level enum, coaching boolean and manual/assisted coding mode")
+            or values.get("coding_mode") not in CODING_MODES
+            or type(values.get("engineering_dialogue")) is not bool):
+        raise ValueError("expected level, coaching and engineering dialogue booleans, and coding mode")
 
 
 @dataclass
@@ -115,13 +125,13 @@ class PreferenceStore:
             if not isinstance(record, dict):
                 raise ValueError("invalid preference fields")
             version = record.get("schema_version")
-            if type(version) is not int or version not in (1, 2, 3):
+            if type(version) is not int or version not in PREFERENCE_FIELDS:
                 raise ValueError("unsupported schema version")
-            fields = {"level", "coaching_enabled"} if version < 3 else set(DEFAULTS)
+            fields = PREFERENCE_FIELDS[version]
             if set(record) != {"schema_version", *fields}:
                 raise ValueError("invalid preference fields")
-            # Old records retain their assisted behavior without a migration
-            # write. Only an explicit project change publishes schema version 3.
+            # Older records use defaults for fields absent in their schema.
+            # Only explicit project writes publish the current schema.
             values = {**DEFAULTS, **{field: record[field] for field in fields}}
             legacy = None
             if version == 1:
@@ -149,7 +159,7 @@ class PreferenceStore:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
                                              dir=self.path.parent, delete=False) as stream:
                 temporary = Path(stream.name)
-                json.dump({"schema_version": 3, **values}, stream, indent=2)
+                json.dump({"schema_version": 4, **values}, stream, indent=2)
                 stream.write("\n")
                 stream.flush()
                 os.fsync(stream.fileno())
@@ -184,14 +194,17 @@ def control(store: PreferenceStore, action: str = "status", scope: str = "sessio
     current = validate_session(session if session is not None else {})
     if scope not in ("session", "project") or field not in ("all", *DEFAULTS):
         raise ValueError("invalid scope or field")
-    if action not in ("status", "set-level", "set-coding-mode", "pause", "resume", "use-project", "reset"):
+    if action not in ("status", "set-level", "set-coding-mode", "set-engineering-dialogue",
+                       "pause", "resume", "use-project", "reset"):
         raise ValueError("invalid control action")
     if action == "set-level":
         value = canonical_level(value)
     if action == "set-coding-mode" and value not in CODING_MODES:
         raise ValueError("coding mode must be manual or assisted")
-    if action not in ("set-level", "set-coding-mode") and value is not None:
-        raise ValueError("only set-level and set-coding-mode accept a value")
+    if action == "set-engineering-dialogue" and value not in ("on", "off"):
+        raise ValueError("engineering dialogue must be on or off")
+    if action not in ("set-level", "set-coding-mode", "set-engineering-dialogue") and value is not None:
+        raise ValueError("this control action does not accept a value")
     if action == "reset" and scope != "project":
         raise ValueError("reset requires explicit project scope")
     if action in ("status", "use-project") and scope != "session":
@@ -207,6 +220,8 @@ def control(store: PreferenceStore, action: str = "status", scope: str = "sessio
         changed = {"level": value}
     elif action == "set-coding-mode":
         changed = {"coding_mode": value}
+    elif action == "set-engineering-dialogue":
+        changed = {"engineering_dialogue": value == "on"}
     elif action in ("pause", "resume"):
         changed = {"coaching_enabled": action == "resume"}
     elif action == "reset":
