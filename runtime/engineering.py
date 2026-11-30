@@ -22,13 +22,27 @@ STAGES = {
     "close": ("reopen",),
     "reopen": ("proposal", "prediction"),
 }
-KINDS = ("decision", "investigation")
+# A system flow can outlive any one PR. Its checkpoints track understanding
+# and evidence; actual repairs belong to a separate engineering decision.
+PROJECT_STAGES = {
+    "problem": ("model",),
+    "model": ("model", "prediction", "bypass", "reopen"),
+    "prediction": ("observation", "reopen"),
+    "bypass": ("observation", "reopen"),
+    "observation": ("diagnosis", "prediction", "reopen"),
+    "diagnosis": ("model", "prediction", "reflection", "reopen"),
+    "reflection": ("close", "reopen"),
+    "close": ("reopen",),
+    "reopen": ("model",),
+}
+KINDS = ("decision", "investigation", "project-review")
 BYPASSABLE = ("problem", "prediction", "observation", "diagnosis", "proposal", "challenge", "reopen")
 CHECKPOINT = re.compile(r"checkpoint-([0-9]{8})\.json")
 TASK_ID = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,70}")
 EXTRA_FIELDS = {
     "decision": {"understanding"},
     "verification": {"result"},
+    "model": {"related_tasks"},
 }
 
 
@@ -56,9 +70,26 @@ def validate_reference(reference: dict) -> None:
         raise ValueError("PR number must be a positive integer")
 
 
+def validate_related_tasks(links: list) -> None:
+    """Validate pinned references without re-reading linked tasks on every show."""
+    if not isinstance(links, list):
+        raise ValueError("related_tasks must be a list of task IDs and checkpoint versions")
+    seen = set()
+    for link in links:
+        if (not isinstance(link, dict) or set(link) != {"task_id", "version"}
+                or not isinstance(link["task_id"], str) or not TASK_ID.fullmatch(link["task_id"])
+                or type(link["version"]) is not int or link["version"] < 1):
+            raise ValueError("each related task requires a valid task_id and positive version")
+        key = (link["task_id"], link["version"])
+        if key in seen:
+            raise ValueError("duplicate related task checkpoint")
+        seen.add(key)
+
+
 def validate_checkpoint(kind: str, stage: str, details: dict, history: list[dict]) -> None:
     """Validate state and evidence labels. The model evaluates the learner's reasoning."""
-    if kind not in KINDS or not isinstance(stage, str) or stage not in STAGES:
+    stages = PROJECT_STAGES if kind == "project-review" else STAGES
+    if kind not in KINDS or not isinstance(stage, str) or stage not in stages:
         raise ValueError("unknown engineering kind or stage")
     extra = EXTRA_FIELDS.get(stage, set())
     required = {"summary", *extra}
@@ -67,6 +98,8 @@ def validate_checkpoint(kind: str, stage: str, details: dict, history: list[dict
     validate_summary(details["summary"], "summary", 4000)
     if "reference" in details:
         validate_reference(details["reference"])
+    if stage == "model":
+        validate_related_tasks(details["related_tasks"])
     if stage == "decision" and details["understanding"] not in ("independent", "assisted"):
         raise ValueError("a decision requires independent or assisted developer understanding")
     if stage == "verification" and details["result"] not in ("passed", "failed", "pending"):
@@ -78,13 +111,14 @@ def validate_checkpoint(kind: str, stage: str, details: dict, history: list[dict
         return
 
     previous = history[-1]["stage"]
-    allowed = STAGES[previous]
-    if previous == "problem":
-        allowed = ("prediction",) if kind == "investigation" else ("proposal",)
-    if previous in BYPASSABLE:
-        allowed += ("bypass",)
-    if kind == "decision" and previous == "diagnosis":
-        allowed = tuple(option for option in allowed if option != "reflection")
+    allowed = stages[previous]
+    if kind != "project-review":
+        if previous == "problem":
+            allowed = ("prediction",) if kind == "investigation" else ("proposal",)
+        if previous in BYPASSABLE:
+            allowed += ("bypass",)
+        if kind == "decision" and previous == "diagnosis":
+            allowed = tuple(option for option in allowed if option != "reflection")
     if stage not in allowed:
         raise ValueError(f"cannot record {stage} after {previous}; available: {', '.join(allowed)}")
 
@@ -126,8 +160,8 @@ class EngineeringTasks:
             raise ValueError("invalid engineering task ID")
         return self.store.locate(str(self.store.directory / task_id))
 
-    def list_tasks(self) -> list[dict]:
-        """List the latest stage per local task without writing or auto-resuming one."""
+    def list_tasks(self, kind: str | None = None) -> list[dict]:
+        """List the latest stage per local task or requested kind, without writes."""
         self.store.check_path(self.store.directory)
         try:
             paths = sorted(self.store.directory.iterdir(), reverse=True)
@@ -142,7 +176,7 @@ class EngineeringTasks:
             except (OSError, UnicodeError, ValueError) as error:
                 tasks.append({"task_id": path.name, "error": str(error)})
                 continue
-            if history:  # An in-progress reservation may have no published checkpoint yet.
+            if history and (kind is None or history[-1]["kind"] == kind):
                 tasks.append({"task_id": path.name, **history[-1]})
         return tasks
 
@@ -160,6 +194,13 @@ class EngineeringTasks:
             raise ValueError("engineering checkpoint version changed or is missing; show the task again")
         current = history[-1]
         validate_checkpoint(current["kind"], stage, details, history)
+        if stage == "model":
+            for link in details["related_tasks"]:
+                if link["task_id"] == task_id:
+                    raise ValueError("a flow model must link to another task")
+                linked = self.show(link["task_id"])
+                if link["version"] > linked["history"][-1]["version"]:
+                    raise ValueError(f"related checkpoint does not exist: {link['task_id']} version {link['version']}")
         return self.publish(path, expected_version + 1, current["task"], current["kind"], stage, details, history)
 
     def load(self, path: Path) -> list[dict]:

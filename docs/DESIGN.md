@@ -48,6 +48,14 @@ decision and checked revision for later continuation. This record is about the
 task and can distinguish reasoning with assistance from an independent explanation.
 See the [canonical workflow](../core/workflows/engineering.md).
 
+Project engineering dialogue extends this across revisions and decisions. The
+developer explains a critical system flow and predicts a failure or material
+change. Mentor compares the prediction with source, earlier decision evidence
+and what an operator could observe. Later PRs or incidents can reopen the same
+review. This is how Mentor can teach applying a concept in a new context, such
+as recognizing when retries at one boundary can violate a storage invariant.
+See the [project workflow](../core/workflows/project-engineering.md).
+
 ## Creating and understanding projects
 
 Both uses are core Mentor behavior. During creation, help define a useful behavior,

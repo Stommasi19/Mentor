@@ -18,7 +18,7 @@ that Mentor loaded.
 
 It also validates the interview, review, feedback, PR-understanding and
 engineering workflows. It supplies explicit skill guidance and a path to the
-opt-in engineering workflow. Long workflow instructions load on demand. Missing,
+opt-in engineering workflows. Long workflow instructions load on demand. Missing,
 empty, or invalid-encoding resources fail visibly.
 
 `development_config.py` prints a native hook definition with absolute, shell-quoted
@@ -209,6 +209,25 @@ then `start --task LABEL --kind decision|investigation` or
 [workflow and JSON contract](../../core/workflows/engineering.md). State changes
 validate recorded progression and versioned evidence. The host has no
 edit-blocking hook for these decisions.
+
+## Project engineering dialogue
+
+With coaching and engineering dialogue active, ask to review a critical system
+flow across prior decisions and current evidence. The hook and explicit
+workflow contexts provide the [project engineering instructions](../../core/workflows/project-engineering.md).
+The existing engineering command handles the project checkpoint too:
+
+- `list --kind project-review` finds saved flow reviews.
+- `start --kind project-review --task LABEL` starts a flow with a problem summary.
+- `record --stage model` captures the flow and `related_tasks`, a list of
+  `{"task_id":"ID","version":N}` objects referencing recorded checkpoints from
+  this project. Pass the same task ID and expected version as other writes.
+- `show --task-id ID` recovers the flow and its history. Use `reopen` when a
+  relevant requirement, revision or operating assumption changes.
+
+The same opt-in, pause, private local storage, and scope rules apply. A review
+may end with a diagnosis and open questions. Discuss any requested repair
+through the ordinary decision workflow and the user's coding preferences.
 
 ## Review, feedback and PR understanding
 

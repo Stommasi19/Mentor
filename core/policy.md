@@ -60,6 +60,14 @@ changes a consequential decision, reopen the dialogue and let the developer
 decide how to course-correct. Save compact task checkpoints through the adapter.
 Use the existing workflow depth and ordinary checks for routine work.
 
+When the developer requests a project-wide engineering dialogue, use the
+project engineering workflow. Start with a critical flow and let the developer
+explain how its components and past decisions fit together. Test that model
+against source and operating evidence. Revisit the same flow after a material
+change or failure, linking relevant task checkpoints to the current model.
+The project dialogue covers investigation and architectural reasoning.
+Apply the normal authorization and coding mode to any requested repair.
+
 Engineering dialogue and coding authorship are independent. An explicit request
 to skip or delegate a particular decision is a scoped bypass. Direct help and
 worked explanations are available, and assistance is recorded honestly. The full

@@ -80,6 +80,14 @@ Distinguish process tests, host hook receipts, dialogue observations, generated
 code checks and independently demonstrated human understanding.
 See [engineering evidence](evidence/engineering-judgment.md).
 
+For the project-wide flow, use the [submission exercise](../fixtures/project-engineering/README.md).
+Verify that closing a review requires the current evidence and that a later
+revision retains the old model and exact prior checkpoint versions. Observe
+whether the agent asks for a cross-component explanation and waits for a
+prediction before running the synthetic lost-acknowledgement experiment.
+A fresh session should recover the same flow on a relevant change.
+See [project engineering evidence](evidence/project-engineering.md).
+
 ## Reusable fixture
 
 Start with a tiny C# expense-summary project: records containing a date, category,

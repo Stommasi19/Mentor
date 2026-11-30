@@ -151,3 +151,20 @@ The stage rules validate the submitted record and evidence identifiers. The
 agent checks file state, teaches, and evaluates the actual answers. Retention
 is local and manual. Use short task summaries and omit transcripts, secrets,
 sensitive data and ability grades.
+
+### Project flow history
+
+A `project-review` checkpoint uses the same reservation, version conflict
+handling and local preference checks. It begins at `problem` then records a
+`model` for the scoped flow. A model can link exact `task_id` and `version`
+pairs to other engineering checkpoints. The runtime checks that each reference
+exists under this project's identity when written. An empty list supports
+projects whose decisions predate the journal. Historical links survive later
+edits to their related tasks, and reading the history also works if a linked
+task was later removed. No source or log payload is saved in the link.
+
+The remaining stages are prediction (or explicit bypass), observation,
+diagnosis, and reflection. The review records evidence and transfer of
+understanding. Begin a separate ordinary decision to implement a repair.
+A changed assumption can reopen the same flow for a new model and checked
+evidence. Use `list --kind project-review` to locate flow histories.

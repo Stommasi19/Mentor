@@ -76,7 +76,10 @@ def preference_context(event: dict, adapter: Path) -> str:
     else:
         command += ["--project-id", project_id, "--data-root", data_root]
     local = engineering_context(adapter, project_id, data_root)
-    engineering = f"Engineering dialogue workflow: {local['engineering_workflow_path']}\n"
+    engineering = (
+        f"Engineering dialogue workflow: {local['engineering_workflow_path']}\n"
+        f"Project engineering dialogue: {local['project_engineering_workflow_path']}\n"
+    )
     if local["engineering_command"] is None:
         engineering += "Engineering checkpoint storage is unavailable with these project locations."
     else:
@@ -126,7 +129,8 @@ def main() -> int:
             raise ValueError(f"controls workflow is empty: {workflow_path}")
         # Validate the advertised resource now; never claim a broken checkout
         # supplies a usable workflow. Load its instructions only when needed.
-        for name in ("interview.md", "review.md", "feedback.md", "pr-understanding.md", "engineering.md"):
+        for name in ("interview.md", "review.md", "feedback.md", "pr-understanding.md",
+                     "engineering.md", "project-engineering.md"):
             resource = policy_path.parent / "workflows" / name
             if not resource.read_text(encoding="utf-8").strip():
                 raise ValueError(f"workflow is empty: {resource}")
