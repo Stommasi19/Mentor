@@ -3,6 +3,18 @@
 Run only on explicit invocation. The primary agent performs the review; no
 subagents, automatic fixes, PR creation, posting or repair-skill dispatch.
 Ordinary help still reports material defects without invoking this workflow.
+When explicitly asked to investigate an existing component with engineering
+dialogue and coaching active, use the [engineering investigation](engineering.md)
+with the selected files and checked revision, even if there is no diff. Capture
+exactly what was inspected and any dirty inputs. A report-only investigation
+can finish with evidence and a diagnosis.
+
+For a review of work with engineering checkpoints, compare the current snapshot
+against the agreed decision, assumptions, predictions, and acceptance criteria.
+Link applicable checkpoint IDs and the checked revisions in the report. Stale
+evidence needs a new check. When the scope materially changes, reopen the
+decision under active engineering dialogue. Discuss the cause, alternatives and
+verification with the developer; a review does not authorize repair.
 
 1. Resolve the target. Reuse the supplied local scope or GitHub PR URL. If missing,
    ask what to review; never silently select the branch or uncommitted changes.

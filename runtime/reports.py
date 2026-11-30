@@ -14,6 +14,7 @@ REPORTS = {
     "review": ("reviews", "review.md"),
     "feedback": ("feedback", "feedback.md"),
     "pr-check": ("pr-checks", "pr-check.md"),
+    "engineering": ("engineering", "engineering.md"),
 }
 
 
@@ -77,19 +78,24 @@ class ReportStore:
         path = self.locate(directory)
         destination = path / self.filename
         self.check_path(destination)
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path, delete=False) as stream:
-                temporary = Path(stream.name)
-                stream.write(markdown)
-                stream.flush()
-                os.fsync(stream.fileno())
-            # Linking publishes complete bytes exclusively. Unlike replace(),
-            # this fails if another save already owns the destination.
-            os.link(temporary, destination)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
-        if destination.read_text(encoding="utf-8") != markdown:
-            raise ValueError("report published but persistence readback did not match")
+        publish_once(destination, markdown)
         return destination
+
+
+def publish_once(destination: Path, text: str) -> None:
+    """Publish complete text to a new path and verify the bytes can be read back."""
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         dir=destination.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Linking fails if a concurrent writer already published this path.
+        os.link(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    if destination.read_text(encoding="utf-8") != text:
+        raise ValueError("artifact published but persistence readback did not match")

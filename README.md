@@ -9,7 +9,7 @@ with the agent. Readable code, useful comments, and accurate documentation remai
 part of the task at every level.
 
 Mentor combines a host-neutral policy and workflow core with Python helpers for
-preferences, artifacts, and reports. Its first adapter integrates with Codex through
+preferences, engineering checkpoints, artifacts, and reports. Its first adapter integrates with Codex through
 native development hooks and explicitly invoked skills.
 
 **Status:** Private-use prototype with implemented workflows, a native local Codex
@@ -43,6 +43,35 @@ plugin identifiers; development registrations use the bare `$mentor-interview`,
 
 Ordinary coding help and explanations of existing source need no special skill,
 PR, quiz, or report. Full workflows run only when explicitly invoked.
+
+## Make and defend engineering decisions
+
+Engineering dialogue is off by default. Ask **“Turn engineering dialogue on”**
+for this session or **“Save engineering dialogue on for this project”** for
+future sessions. Coaching must be active to run the dialogue. Turn it off
+using the same control.
+
+> Prepare a PR to keep totals available during a provider outage. Keep the last
+> successful result for up to one hour and make its age visible. I’ll make the
+> design decisions and you can write the code.
+
+Mentor frames the problem and asks you to propose an approach. If you choose a
+process-local cache, it might ask how the first load works during an outage
+or how you know losing the cache after restart fits the requirement. Your
+answers determine the next question. You select a design, describe its
+trade-offs, and agree how to verify it. When an assumption or goal changes,
+Mentor brings the affected decision back for discussion.
+
+You can also ask for an engineering investigation of an existing component.
+Predict what happens, examine a reproducible experiment in an isolated
+environment, and investigate the result. You can do this without a feature PR
+or a repair. A short local checkpoint preserves the decision, evidence, and
+open questions so you can resume by task ID.
+
+The checkpoint validates recorded progression. The agent applies the pause
+and evaluates the reasoning through the conversation. See the
+[workflow](core/workflows/engineering.md) and
+[reproducible exercise](fixtures/engineering-dialogue/README.md).
 
 ## Choose coaching and coding ownership separately
 
@@ -87,7 +116,8 @@ flowchart TD
 
 1. **Deliver context through the host.** The Codex `SessionStart` handler loads
    the canonical policy, refreshes project defaults, and supplies session controls
-   and concise skill guidance. Full workflow instructions load on invocation.
+   and concise skill guidance. Explicit workflows load on invocation. The engineering
+   workflow is shared by ordinary tasks and skills when enabled.
    Missing core resources fail visibly; preference failures retain valid policy
    with a warning.
 2. **Resolve preferences without implicit writes.** Session overrides take
@@ -100,7 +130,7 @@ flowchart TD
    content or reads PR source through GitHub CLI. Snapshots include content
    identities; refreshing after a pause detects changes that invalidate affected
    evidence. Checks must match the reviewed snapshot.
-4. **Keep task artifacts local.** Plans and Markdown reports live outside the
+4. **Keep task artifacts local.** Plans, Markdown reports, and engineering checkpoints live outside the
    repository under `<user-home>/.mentor` by default, with an optional
    `MENTOR_DATA_DIR` override. Reports use exclusive publication and readback to
    avoid overwriting an existing report. Storage failures are reported explicitly.
@@ -151,6 +181,7 @@ software, and human understanding:
 | Native host integration | Recorded startup/resume/clear/manual-compaction checks, native skill discovery, and selected workflow/control conversations. | Historical baseline: Codex CLI/app-server 0.160.1, macOS arm64, OpenAI `gpt-6.1-sol`, C#/.NET 9. Versions and scope belong to each receipt. [M01](docs/evidence/M01.md), [M02](docs/evidence/M02.md). |
 | Generated code and workflow conduct | C#/Python behavior checks, code/comments/docs review, selected native review/feedback/PR-check runs, and disposable project trials. | Scripted participation is labeled separately from human participation. [Combined evidence](docs/evidence/M04-M07.md), [acceptance audit](docs/evidence/M04-M07-acceptance.md). |
 | Private package | Native install/update/disable/remove and app-server skill/hook discovery in a disposable host home. | Trusted automatic delivery and live manual-mode conduct remain pending for this revision. [Package evidence](docs/evidence/private-plugin.md). |
+| Engineering dialogue | Decision and investigation checkpoint contracts and structured model observations. | [Engineering evidence](docs/evidence/engineering-judgment.md). |
 | Manual coding ownership | Persistence, precedence, migration, and handler/wrapper transport checks. | Fresh native model compliance with the new manual mode remains unobserved in that revision. [Evidence](docs/evidence/manual-coding-mode.md). |
 
 These checks do not establish improved learning outcomes or universal code-quality
@@ -164,7 +195,7 @@ other limitations. Distribution is the final phase of the [roadmap](docs/ROADMAP
 | Path | Responsibility |
 | --- | --- |
 | [`core/`](core/policy.md) | Neutral code-quality policy and coaching workflows. |
-| [`runtime/`](runtime/README.md) | Project identity, preferences, interview artifacts, and report storage. |
+| [`runtime/`](runtime/README.md) | Project identity, preferences, engineering checkpoints, interview artifacts, and report storage. |
 | [`adapters/codex/`](adapters/codex/README.md) | Host hooks, controls, native skill wrappers, local/PR snapshots, and optional Serena setup. |
 | [`fixtures/`](fixtures/expense-summary/README.md) | Small C# and Python tasks with independent behavior checks. |
 | [`tests/`](tests/) | Runtime and adapter contract checks. |

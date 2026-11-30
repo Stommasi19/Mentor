@@ -4,6 +4,11 @@ Run only when explicitly invoked, with the primary agent. Give feedback on the
 current task immediately; reflection is optional. Do not launch an interview,
 review or quiz, change preferences, grade proficiency, edit code or publish findings.
 
+When a task has [engineering checkpoints](engineering.md), compare the
+decision, trade-offs and stated verification with the current evidence. Attribute
+reasoning to the developer only when they supplied it. Mention the exact revision
+or snapshot and any open question relevant to the feedback.
+
 1. Reuse the task and scope already supplied; clarify only material ambiguity.
    Work in progress is valid. Read actual requirements, code/comments/docs,
    supplied decisions/observations and relevant performed checks. State missing

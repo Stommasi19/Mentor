@@ -11,7 +11,7 @@ import unittest
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-DEFAULTS = {"level": "junior", "coaching_enabled": True, "coding_mode": "assisted"}
+DEFAULTS = {"level": "junior", "coaching_enabled": True, "coding_mode": "assisted", "engineering_dialogue": False}
 
 
 class PreferenceContractTests(unittest.TestCase):
@@ -51,20 +51,49 @@ class PreferenceContractTests(unittest.TestCase):
         self.assertEqual(status["record_state"], "missing")
         session = self.invoke("set-level", "senior")["session"]
         paused = self.invoke("pause", session=session)
-        self.assertEqual(paused["effective"], {"level": "senior", "coaching_enabled": False, "coding_mode": "assisted"})
+        self.assertEqual(paused["effective"], {**DEFAULTS, "level": "senior", "coaching_enabled": False})
         resumed = self.invoke("resume", session=paused["session"])
-        self.assertEqual(resumed["effective"], {"level": "senior", "coaching_enabled": True, "coding_mode": "assisted"})
+        self.assertEqual(resumed["effective"], {**DEFAULTS, "level": "senior"})
         self.assertFalse(self.data.exists())
         saved = self.invoke("set-level", "mid-level", "project")
         before = self.record.read_bytes()
         refreshed = self.invoke(session=paused["session"])
-        self.assertEqual(refreshed["saved"], {"level": "mid-level", "coaching_enabled": True, "coding_mode": "assisted"})
+        self.assertEqual(refreshed["saved"], {**DEFAULTS, "level": "mid-level"})
         self.assertEqual(refreshed["effective"], paused["effective"])
         returned = self.invoke("use-project", session=paused["session"], field="level")
-        self.assertEqual(returned["effective"], {"level": "mid-level", "coaching_enabled": False, "coding_mode": "assisted"})
+        self.assertEqual(returned["effective"], {**DEFAULTS, "level": "mid-level", "coaching_enabled": False})
         self.assertEqual(self.invoke("use-project", session=returned["session"])["session"]["overrides"], {})
         self.assertEqual(self.record.read_bytes(), before)
         self.assertTrue(saved["persisted"])
+
+    def test_engineering_dialogue_opts_in_without_changing_legacy_coding_or_pause(self):
+        self.record.parent.mkdir(parents=True)
+        previous = {"schema_version": 3, "level": "mid-level",
+                    "coaching_enabled": False, "coding_mode": "manual"}
+        self.record.write_text(json.dumps(previous))
+        original = self.record.read_bytes()
+
+        enabled = self.invoke("set-engineering-dialogue", "on")
+        self.assertEqual(enabled["effective"], {"level": "mid-level", "coaching_enabled": False,
+                                                "coding_mode": "manual", "engineering_dialogue": True})
+        self.assertFalse(enabled["saved"]["engineering_dialogue"])
+        self.assertEqual(self.record.read_bytes(), original)
+        self.assertFalse(self.hook()[1]["effective"]["engineering_dialogue"])
+
+        assisted = self.invoke("set-coding-mode", "assisted", session=enabled["session"])
+        saved = self.invoke("set-engineering-dialogue", "on", "project", session=assisted["session"])
+        self.assertTrue(saved["persisted"])
+        self.assertEqual(saved["session"]["overrides"], {"coding_mode": "assisted"})
+        self.assertEqual(self.hook()[1]["effective"], enabled["effective"])
+        self.assertEqual(json.loads(self.record.read_text()),
+                         {**previous, "schema_version": 4, "engineering_dialogue": True})
+
+        disabled = self.invoke("set-engineering-dialogue", "off", session=saved["session"])
+        self.assertFalse(disabled["effective"]["engineering_dialogue"])
+        resumed = self.invoke("use-project", session=disabled["session"], field="engineering_dialogue")
+        self.assertTrue(resumed["effective"]["engineering_dialogue"])
+        self.assertEqual(resumed["effective"]["coding_mode"], "assisted")
+        self.assertFalse(resumed["effective"]["coaching_enabled"])
 
     def test_manual_coding_is_saved_per_project_and_independent_of_level_and_coaching(self):
         for level in ("junior", "mid-level", "senior"):
@@ -73,8 +102,8 @@ class PreferenceContractTests(unittest.TestCase):
                 manual = self.invoke("set-coding-mode", "manual", "project")
                 self.assertTrue(manual["persisted"])
                 self.assertEqual(manual["saved"], {"level": level, "coaching_enabled": True,
-                                                   "coding_mode": "manual"})
-                self.assertEqual(json.loads(self.record.read_text())["schema_version"], 3)
+                                                   "coding_mode": "manual", "engineering_dialogue": False})
+                self.assertEqual(json.loads(self.record.read_text())["schema_version"], 4)
                 before = self.record.read_bytes()
                 paused = self.invoke("pause")
                 self.assertEqual(paused["effective"]["coding_mode"], "manual")
@@ -115,14 +144,14 @@ class PreferenceContractTests(unittest.TestCase):
         self.invoke("set-level", "mid-level", "project")
         session = self.invoke("set-level", "senior")["session"]
         result = self.invoke("pause", scope="project", session=session)
-        self.assertEqual(result["saved"], {"level": "mid-level", "coaching_enabled": False, "coding_mode": "assisted"})
+        self.assertEqual(result["saved"], {**DEFAULTS, "level": "mid-level", "coaching_enabled": False})
         self.assertEqual(result["session"]["overrides"], {"level": "senior"})
         self.assertEqual(self.invoke()["effective"], result["saved"])
         resumed_session = self.invoke("resume", session=result["session"])["session"]
         level_saved = self.invoke("set-level", "junior", "project", resumed_session)
-        self.assertEqual(level_saved["saved"], {"level": "junior", "coaching_enabled": False, "coding_mode": "assisted"})
+        self.assertEqual(level_saved["saved"], {**DEFAULTS, "coaching_enabled": False})
         self.assertEqual(level_saved["session"]["overrides"], {"coaching_enabled": True})
-        self.assertEqual(level_saved["effective"], {"level": "junior", "coaching_enabled": True, "coding_mode": "assisted"})
+        self.assertEqual(level_saved["effective"], DEFAULTS)
         other_id = "b" * 64
         self.invoke("pause", scope="project", project_id=other_id)
         other_record = self.data / "projects" / other_id / "preferences.json"
@@ -132,12 +161,15 @@ class PreferenceContractTests(unittest.TestCase):
         self.assertEqual(reset["saved"], DEFAULTS)
         self.assertEqual(self.invoke(session=session)["effective"]["level"], "senior")
         self.assertEqual(other_record.read_bytes(), other_bytes)
-        self.assertEqual(set(json.loads(self.record.read_text())), {"schema_version", "level", "coaching_enabled", "coding_mode"})
+        self.assertEqual(set(json.loads(self.record.read_text())), {"schema_version", *DEFAULTS})
 
     def test_invalid_records_survive_mutations_until_explicit_reset(self):
         self.record.parent.mkdir(parents=True)
         records = [b'{"schema_version":3,"level":"junior","coaching_enabled":true,"coding_mode":"automatic"}',
-                   b'{"schema_version":4,"level":"junior","coaching_enabled":true,"coding_mode":"manual"}',
+                   b'{"schema_version":5,"level":"junior","coaching_enabled":true,"coding_mode":"manual",'
+                   b'"engineering_dialogue":false}',
+                   b'{"schema_version":4,"level":"junior","coaching_enabled":true,"coding_mode":"manual",'
+                   b'"engineering_dialogue":"off"}',
                    b"not JSON", b"\xff", b"[]", b'{"schema_version":3,"level":"junior","coaching_enabled":true}',
                    b'{"schema_version":true,"level":"junior","coaching_enabled":true}',
                    b'{"schema_version":1,"level":"Guided","coaching_enabled":true}',
@@ -221,7 +253,7 @@ class PreferenceContractTests(unittest.TestCase):
                                        "coaching_enabled": False}).encode()
                 self.record.write_bytes(original)
                 status = self.invoke(session={"overrides": {"level": "independent"}})
-                self.assertEqual(status["saved"], {"level": canonical, "coaching_enabled": False, "coding_mode": "assisted"})
+                self.assertEqual(status["saved"], {**DEFAULTS, "level": canonical, "coaching_enabled": False})
                 self.assertEqual(status["effective"]["level"], "senior")
                 self.assertEqual(status["legacy_saved_level"], legacy)
                 self.assertEqual(status["legacy_session_level"], "independent")
@@ -232,7 +264,7 @@ class PreferenceContractTests(unittest.TestCase):
                 saved = self.invoke("resume", scope="project", session=status["session"])
                 self.assertTrue(saved["persisted"])
                 self.assertEqual(json.loads(self.record.read_text()),
-                                 {"schema_version": 3, "level": canonical, "coaching_enabled": True, "coding_mode": "assisted"})
+                                 {"schema_version": 4, **DEFAULTS, "level": canonical})
                 self.assertEqual(saved["effective"]["level"], "senior")
                 self.assertIsNone(saved["legacy_saved_level"])
         # Version 2 already used canonical levels, but predates coding ownership.
@@ -240,13 +272,13 @@ class PreferenceContractTests(unittest.TestCase):
         self.record.write_bytes(original)
         status = self.invoke()
         self.assertEqual(status["effective"], {"level": "senior", "coaching_enabled": False,
-                                               "coding_mode": "assisted"})
+                                               "coding_mode": "assisted", "engineering_dialogue": False})
         self.assertEqual(self.hook()[1]["saved"], status["saved"])
         self.assertEqual(self.record.read_bytes(), original)
         saved = self.invoke("set-coding-mode", "manual", "project")
         self.assertEqual(saved["saved"], {"level": "senior", "coaching_enabled": False,
-                                          "coding_mode": "manual"})
-        self.assertEqual(json.loads(self.record.read_text())["schema_version"], 3)
+                                          "coding_mode": "manual", "engineering_dialogue": False})
+        self.assertEqual(json.loads(self.record.read_text())["schema_version"], 4)
 
     def test_identity_worktrees_symlinks_and_hook_tool_cwd_share_only_the_same_project(self):
         def git(*args):

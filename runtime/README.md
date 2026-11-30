@@ -13,15 +13,15 @@ are distinct identities. Moving a project can change its identity; select the
 new root and explicitly set/reset preferences there. There is no automatic
 relocation of saved project records.
 
-The only saved record is `<data-root>/projects/<id>/preferences.json`:
+The saved preference record is `<data-root>/projects/<id>/preferences.json`:
 
 ```json
-{"schema_version": 3, "level": "junior", "coaching_enabled": true, "coding_mode": "manual"}
+{"schema_version": 4, "level": "junior", "coaching_enabled": true, "coding_mode": "manual", "engineering_dialogue": false}
 ```
 
-Exact fields/types are validated. Missing records use junior/on/assisted without creating
-storage. Invalid, unsupported or unreadable records stay intact until explicit
-reset. Reads and session controls never create storage. An ordinary project
+Exact fields and types are validated. Missing records use junior/on/assisted and
+dialogue off without creating storage. Invalid, unsupported or unreadable records
+stay intact until explicit reset. Reads and session controls never create storage. An ordinary project
 mutation refuses invalid records and applies an unsaved session change. Reset
 can replace invalid/unreadable records if the directory is writable.
 
@@ -30,9 +30,10 @@ uses `guided`, `supported` or `independent`; reads translate those choices to th
 corresponding canonical level without rewriting the file. Retained legacy session
 overrides and explicitly supplied aliases translate the same way. Status includes
 legacy metadata so the translation is visible. Only an explicit project mutation
-or reset writes version 3. Version-1/2 records default to `coding_mode: assisted`
-without being rewritten; version 3 requires the explicit mode. Unknown versions or invalid combinations remain invalid;
-they never silently revert to defaults or migrate on read.
+or reset writes version 4. Versions 1–2 default to assisted coding. Versions
+1–3 default to engineering dialogue off. Those reads preserve the original
+files. Version 4 requires both explicit settings. Unsupported versions and
+invalid combinations report their status and keep the original record.
 
 `control(store, action, scope, value, field, session)` returns requested, effective,
 project-default and saved choices; record state, persistence result, warnings,
@@ -43,7 +44,8 @@ read/session operations. An unavailable store still permits session controls.
 For each field, an override wins over refreshed project defaults. Successful
 project changes clear only that field's override and preserve the other saved
 fields. Failed changes retain the requested values as unsaved overrides. Successful
-reset clears all current overrides; failed reset overrides all with junior/on/assisted.
+reset clears all current overrides. A failed reset overrides all with
+junior/on/assisted and engineering dialogue off.
 `use-project` clears all overrides or the selected field without writing.
 
 `set-coding-mode manual|assisted` sets coding ownership independently of level
@@ -115,3 +117,37 @@ grade, automatic level change or background learner ledger. Report content must
 distinguish agent assistance, independently supplied learner reasoning, actual
 checks, simulations and pending observations; the filesystem cannot establish
 those facts itself. Retention/deletion remains manual.
+
+## Engineering checkpoints
+
+`EngineeringTasks` uses the existing project identity and report reservation
+boundary under `<data-root>/projects/<project-id>/engineering/<task-id>/`. Each
+checkpoint is a bounded summary with a stage and optional Git identifiers.
+The developer's demonstrated understanding is recorded on a decision as
+`independent` or `assisted`. An explicit bypass has its own stage. A verification
+records `passed`, `failed`, or `pending`.
+
+Ordinary decisions start at `problem`, progress through `proposal` and
+`challenge`, then record `decision` before `implementation`. A bypass can
+substitute for a developer decision within its stated scope. An investigation
+first progresses through `prediction`, `observation`, and `diagnosis`.
+A report-only investigation can finish with reflection and observed evidence.
+A repair proceeds through the proposal and decision stages. `reopen` preserves
+the previous cycle and requires new discussion. Git-linked evidence includes a
+specific revision or snapshot. Closure requires successful evidence from the
+active cycle and the matching checked revision.
+
+`list` and `show` are read-only. The Codex adapter checks the current preference
+session and permits writes when coaching and engineering dialogue are both on.
+Records publish in increasing versions using the reports' exclusive atomic
+publication. A writer supplies the version it read. A concurrent write causes
+the stale writer to fail visibly. Use `show` before retrying when publication
+is unverified or a version conflicts. If initial publication fails before any
+checkpoint exists, retry `start`; the prior reservation can remain empty.
+A corrupt task is reported in `list` and fails on `show` while other tasks remain
+available. No record is automatically selected when a new session starts.
+
+The stage rules validate the submitted record and evidence identifiers. The
+agent checks file state, teaches, and evaluates the actual answers. Retention
+is local and manual. Use short task summaries and omit transcripts, secrets,
+sensitive data and ability grades.

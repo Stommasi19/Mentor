@@ -4,6 +4,12 @@ This separate self-check runs only on explicit invocation with a GitHub PR URL.
 The primary agent handles it. It does not gate ordinary code explanations or task
 feedback. No code changes, posting, approval/merge, proficiency grades or tracking.
 
+If applicable, use the [engineering checkpoints](engineering.md) for this PR
+to ground questions about why a design was chosen, what changed, and what would
+invalidate it. Compare predictions with actual behavior at the checked revision
+and record where prior evidence has become stale. Keep the developer's reasoning
+separate from the code's correctness and the stored decision summary.
+
 1. Resolve the PR and read its actual diff, surrounding code, requirements, tests
    and docs. Capture URL, repository, base/head revisions, snapshot and inspected
    scope through the adapter. Metadata alone is insufficient. Missing access or

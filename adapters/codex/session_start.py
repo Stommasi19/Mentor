@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from runtime.preferences import PreferenceStore, control, resolve_data_root, resolve_project
 from adapters.codex.prism.context import guidance_paths
+from adapters.codex.engineering import engineering_context
 
 
 def prism_context(event: dict) -> str:
@@ -74,6 +75,14 @@ def preference_context(event: dict, adapter: Path) -> str:
         command += ["--unavailable-reason", reason]
     else:
         command += ["--project-id", project_id, "--data-root", data_root]
+    local = engineering_context(adapter, project_id, data_root)
+    engineering = f"Engineering dialogue workflow: {local['engineering_workflow_path']}\n"
+    if local["engineering_command"] is None:
+        engineering += "Engineering checkpoint storage is unavailable with these project locations."
+    else:
+        engineering += (f"Engineering checkpoints: {local['engineering_command']} "
+                        "(pass the current --session before write actions).")
+    engineering += f"\nEngineering evidence snapshots: {local['target_command']}"
     lifecycle = "Start without session overrides." if event["source"] in ("startup", "clear") else (
         "Retain the conversation's session object/overrides; reload only project defaults.")
     return "\n\n".join([
@@ -85,12 +94,15 @@ def preference_context(event: dict, adapter: Path) -> str:
         f"Base shell command: {shlex.join(command)}\n"
         "Append --session <shell-quoted JSON of the current session object> and the action. "
         "Example initial status: append --session '{}' status. "
-        "Use set-level junior|mid-level|senior (legacy aliases remain accepted), pause, resume, status, use-project "
-        "(optional --field level|coaching_enabled|coding_mode), set-coding-mode manual|assisted, or --scope project reset. "
-        "Only an explicit project request adds --scope project to set-level/set-coding-mode/pause/resume. "
+        "Use set-level junior|mid-level|senior (legacy aliases remain accepted), "
+        "set-coding-mode manual|assisted, set-engineering-dialogue on|off, pause, resume, status, use-project "
+        "(optional --field level|coaching_enabled|coding_mode|engineering_dialogue), "
+        "or --scope project reset. Only an explicit project request adds --scope project "
+        "to set-level, set-coding-mode, set-engineering-dialogue, pause or resume. "
         "Apply effective values and retain the returned session object in conversation context. "
         "Pass these exact locations even if tools run from another cwd; do not depend on hook environment. "
         "Report warnings and never claim persisted success unless persisted is true.",
+        engineering,
     ])
 
 
@@ -114,7 +126,7 @@ def main() -> int:
             raise ValueError(f"controls workflow is empty: {workflow_path}")
         # Validate the advertised resource now; never claim a broken checkout
         # supplies a usable workflow. Load its instructions only when needed.
-        for name in ("interview.md", "review.md", "feedback.md", "pr-understanding.md"):
+        for name in ("interview.md", "review.md", "feedback.md", "pr-understanding.md", "engineering.md"):
             resource = policy_path.parent / "workflows" / name
             if not resource.read_text(encoding="utf-8").strip():
                 raise ValueError(f"workflow is empty: {resource}")

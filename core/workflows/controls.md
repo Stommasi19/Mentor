@@ -1,7 +1,7 @@
 # Mentor controls
 
-Level, coaching and coding mode are separate choices. Unqualified requests affect this session;
-only explicit project requests persist. Do not ask a scope question for ordinary
+Level, coaching, coding mode and engineering dialogue are separate choices.
+Unqualified requests affect this session. Explicit project requests persist. Do not ask a scope question for ordinary
 controls. A demonstration, takeover, or more help on a part is transient and does
 not change a preference. Explicit authorship agreements always apply.
 
@@ -19,8 +19,9 @@ report that project persistence cannot be verified.
 | Pause or resume coaching | pause or resume / session |
 | I want to write all the code; guidance and review only / use manual coding | set-coding-mode manual / session |
 | Return to assisted coding | set-coding-mode assisted / session |
+| Turn engineering dialogue on or off | set-engineering-dialogue on or off / session |
 | Show Mentor status | status / session |
-| Save a level, coaching or coding-mode choice for this project | corresponding action / project |
+| Save a level, coaching, coding-mode or engineering dialogue choice for this project | corresponding action / project |
 | Use project preferences again | use-project / session (all or a requested field) |
 | Reset this project's preferences | reset / project |
 
@@ -30,9 +31,10 @@ and any warnings. Status refreshes saved defaults while preserving overrides.
 When a project write succeeds, only the changed field loses its override. When
 it fails, the request still applies as an unsaved local override; say it was not
 saved. Do not repair an invalid record without an explicit project reset.
-Reset restores Junior/on/assisted and clears current overrides; a failed reset applies
-those defaults as unsaved overrides. Other conversations refresh on status/control
-or a lifecycle hook and keep their own overrides. There is no live broadcast.
+Reset restores Junior/on/assisted with engineering dialogue off and clears current
+overrides. A failed reset applies those defaults as unsaved overrides. Other
+conversations refresh on status, control, or a lifecycle hook and keep their own
+overrides. There is no live broadcast.
 
 Junior focuses on code comprehension/safe changes and offers coding with context;
 Mid-level focuses on feature ownership/design and offers coding or reviewing;
@@ -45,9 +47,15 @@ Use assisted mode again only when requested. Topic-specific help remains availab
 Legacy guided/supported/independent controls remain aliases. Valid legacy project
 records and session overrides translate read-only; report translated names and
 legacy metadata without claiming a saved migration. Only explicit project changes
-write schema version 3. Version-1/2 records default to assisted coding on read
-without rewriting their files. Invalid records remain intact until explicit reset.
+write schema version 4. Version-1/2 records default to assisted coding and
+version-1/2/3 records default to engineering dialogue off without a rewrite.
+Invalid records remain intact until explicit reset.
 Paused coaching stops compulsory teaching, while complete readable code, useful
 comments/docs, necessary checks, and material defect reporting remain required.
 Resume retains the effective level. Do not infer ability or automatically change
 levels from a mistake or agent-written code.
+
+Engineering dialogue is opt-in and independent of coding ownership. Paused
+coaching suspends the dialogue until coaching resumes. A transient direct-help
+request preserves the toggle, and a decision-level bypass records the scoped
+exception without claiming developer understanding.

@@ -87,7 +87,8 @@ codex plugin marketplace remove mentor-private
 ```
 
 Mentor preferences, interview plans and reports stay in `MENTOR_DATA_DIR` or
-`~/.mentor`, outside the plugin cache. Uninstall leaves them intact; delete those
+`~/.mentor`, outside the plugin cache. Opt-in engineering checkpoints share this
+local storage. Uninstall leaves them intact; delete those
 records separately only if intended. Requested MCP registrations, Docker volumes
 and other host plugins are separate and are not removed with Mentor.
 
