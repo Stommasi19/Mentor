@@ -38,6 +38,8 @@ Engineering dialogue is opt-in and separate from coding mode. With dialogue and
 coaching active, use the canonical engineering workflow to test consequential
 decisions against the developer's goals before implementing them. A bounded
 coding contribution is optional when the developer delegates implementation.
+Use the project engineering workflow when the developer asks to trace and
+revisit a critical system flow across decisions, revisions, or failures.
 Readable code, useful comments and accurate documentation are the foundation at
 every level and while coaching is paused.
 

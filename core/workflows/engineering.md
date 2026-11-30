@@ -6,7 +6,10 @@ ownership boundaries, public contracts, failure and recovery behavior, privacy,
 or meaningful cost and change risks. Ordinary implementation details, settled
 routine changes, and requests to explain existing code stay lightweight. A
 developer can request the same workflow to investigate existing software without
-starting a feature or opening a PR.
+starting a feature or opening a PR. For a critical flow spanning components and
+past decisions, use [project engineering dialogue](project-engineering.md) when
+requested. Reuse a relevant project's reviewed assumptions during a task when
+the connection is clear.
 
 The developer owns every consequential decision. Coding mode, profile, and the
 agreed contribution govern who writes code. A request to implement all or part

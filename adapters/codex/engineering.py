@@ -8,7 +8,7 @@ import shlex
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from runtime.engineering import EngineeringTasks, KINDS, STAGES
+from runtime.engineering import EngineeringTasks, KINDS, PROJECT_STAGES, STAGES
 from runtime.preferences import PreferenceStore, control
 
 
@@ -20,6 +20,7 @@ def engineering_context(adapter: Path, project_id: str | None, data_root: str | 
                               "--project-id", project_id, "--data-root", data_root])
     return {
         "engineering_workflow_path": str(adapter.parents[1] / "core/workflows/engineering.md"),
+        "project_engineering_workflow_path": str(adapter.parents[1] / "core/workflows/project-engineering.md"),
         "engineering_command": command,
         "target_command": shlex.join([sys.executable, str(adapter / "review_target.py")]),
     }
@@ -31,7 +32,8 @@ def main() -> int:
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--session", default="{}", help="current Mentor preference session as JSON")
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("list")
+    list_tasks = actions.add_parser("list")
+    list_tasks.add_argument("--kind", choices=KINDS)
     show = actions.add_parser("show")
     show.add_argument("--task-id", required=True)
     start = actions.add_parser("start")
@@ -40,12 +42,12 @@ def main() -> int:
     record = actions.add_parser("record")
     record.add_argument("--task-id", required=True)
     record.add_argument("--version", required=True, type=int)
-    record.add_argument("--stage", required=True, choices=[stage for stage in STAGES if stage != "problem"])
+    record.add_argument("--stage", required=True, choices=sorted((STAGES.keys() | PROJECT_STAGES.keys()) - {"problem"}))
     arguments = parser.parse_args()
     try:
         tasks = EngineeringTasks(arguments.data_root, arguments.project_id)
         if arguments.action == "list":
-            result = {"tasks": tasks.list_tasks()}
+            result = {"tasks": tasks.list_tasks(arguments.kind)}
         elif arguments.action == "show":
             result = tasks.show(arguments.task_id)
         else:

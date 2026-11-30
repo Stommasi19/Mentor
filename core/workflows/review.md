@@ -11,7 +11,11 @@ can finish with evidence and a diagnosis.
 
 For a review of work with engineering checkpoints, compare the current snapshot
 against the agreed decision, assumptions, predictions, and acceptance criteria.
-Link applicable checkpoint IDs and the checked revisions in the report. Stale
+Link applicable checkpoint IDs and the checked revisions in the report.
+When evidence challenges a conclusion from a relevant project flow, identify
+the affected assumption and its implications for the wider system. Use the
+[project engineering workflow](project-engineering.md) when the developer asks
+to revisit the flow. Stale
 evidence needs a new check. When the scope materially changes, reopen the
 decision under active engineering dialogue. Discuss the cause, alternatives and
 verification with the developer; a review does not authorize repair.

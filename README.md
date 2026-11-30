@@ -73,6 +73,24 @@ and evaluates the reasoning through the conversation. See the
 [workflow](core/workflows/engineering.md) and
 [reproducible exercise](fixtures/engineering-dialogue/README.md).
 
+## Review a system flow across PRs
+
+With engineering dialogue active, ask **“Start a project engineering dialogue
+for the submission flow. Help me trace it and revisit the retry assumptions.”**
+Explain how the pieces fit together and predict what would happen under a
+realistic failure. Mentor compares that reasoning with the source, prior
+decisions and current operating evidence or an isolated experiment.
+
+The review saves a project-scoped checkpoint for the flow. It links specific
+versions of related decisions so you can revisit why they were made and check
+which assumptions still hold. When a requirement, incident or later PR changes
+the flow, ask to resume the same task ID. For example, a retry that helped with
+timeouts before a write can create duplicate records when storage succeeds and
+only the acknowledgement is lost. Trace what the caller and store each know,
+then explain how an operator would tell the difference. See the
+[project workflow](core/workflows/project-engineering.md) and
+[submission exercise](fixtures/project-engineering/README.md).
+
 ## Choose coaching and coding ownership separately
 
 | Profile | Coaching focus | Default participation |

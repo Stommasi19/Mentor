@@ -40,9 +40,9 @@ class EngineeringCheckpointTests(unittest.TestCase):
         self.assertIn(reason, result.stderr)
         self.assertEqual(result.stdout, "")
 
-    def start(self, kind="decision", session=ENABLED):
+    def start(self, kind="decision", session=ENABLED, label="Provider contract"):
         details = {"summary": "Preserve availability during provider downtime.", "reference": ORIGINAL}
-        result = self.invoke("start", "--task", "Provider contract", "--kind", kind,
+        result = self.invoke("start", "--task", label, "--kind", kind,
                              session=session, details=details)
         if result.returncode == 0:
             self.task_id = self.check(result)["task_id"]
@@ -119,6 +119,65 @@ class EngineeringCheckpointTests(unittest.TestCase):
         self.check(self.record("implementation", "Correct the boundary within the same design."))
         self.check(self.record("verification", "Expiry check passes now.", result="passed", reference=ORIGINAL))
         self.check(self.record("close", "Document the verified demonstration.", reference=ORIGINAL))
+
+    def test_project_review_reopens_a_flow_and_preserves_the_original_decision_version(self):
+        self.check(self.start())
+        self.check(self.record("proposal", "Retry the request when the provider times out."))
+        self.check(self.record("challenge", "Assumes the operation stops before writing."))
+        original = self.check(self.record("decision", "Retry only the timeout.", understanding="independent"))
+        retry = {"task_id": original["task_id"], "version": 4}
+        self.check(self.record("reopen", "The provider can lose an acknowledgement after writing."))
+
+        self.check(self.start(kind="project-review"))
+        self.reject(self.record("prediction", "The second attempt leaves one record."), "after problem")
+        self.check(self.record("model", "Trace a client request across the retry and storage boundary.",
+                               related_tasks=[retry]))
+        self.reject(self.record("implementation", "Change the implementation."), "unknown engineering kind or stage")
+        self.check(self.record("prediction", "I expect retries to produce one record."))
+        self.check(self.record("observation", "The lost acknowledgement led to two writes.", reference=ORIGINAL))
+        self.check(self.record("diagnosis", "Retry repeats a write when its reply is lost."))
+        self.check(self.record("reflection", "Detect duplicate operation IDs at the storage boundary."))
+        self.reject(self.record("close", "Conclude the flow review.", reference=CHANGED), "closing reference differs")
+        self.check(self.record("close", "Save the observed flow and the assumption to revisit.", reference=ORIGINAL))
+
+        task_id = self.task_id
+        self.check(self.record("reopen", "A later PR adds duplicate protection.", reference=CHANGED))
+        self.reject(self.record("prediction", "Now I expect one record."), "after reopen")
+        reviewed = self.check(self.record("model", "Revisit the write boundary after the later PR.",
+                                         related_tasks=[retry, {**retry, "version": 5}]))
+        self.assertEqual(reviewed["task_id"], task_id)
+        self.assertEqual([entry["related_tasks"] for entry in reviewed["history"] if entry["stage"] == "model"],
+                         [[retry], [retry, {**retry, "version": 5}]])
+        response = self.check(self.invoke("list", "--kind", "project-review", session={}))
+        self.assertEqual([(task["task_id"], task["stage"]) for task in response["tasks"]], [(task_id, "model")])
+
+    def test_project_review_links_are_local_and_optional(self):
+        original_project = self.project
+        self.project = "b" * 64
+        self.check(self.start(label="Foreign retry contract"))
+        foreign = {"task_id": self.task_id, "version": 1}
+        self.project = original_project
+        self.check(self.start(label="Local retry contract"))
+        local_task_id = self.task_id
+
+        self.check(self.start(kind="project-review"))
+        self.reject(self.record("model", "Model with foreign evidence.", related_tasks=[foreign]),
+                    "under this project's category")
+        self.reject(self.record("model", "Model with a future local version.",
+                                related_tasks=[{"task_id": local_task_id, "version": 9}]),
+                    "related checkpoint does not exist")
+        self.reject(self.record("model", "Use this flow as its own evidence.",
+                                related_tasks=[{"task_id": self.task_id, "version": 1}]),
+                    "must link to another task")
+        self.reject(self.record("model", "Model with malformed evidence.",
+                                related_tasks=[{**foreign, "version": True}]), "positive version")
+        self.check(self.record("model", "No prior task checkpoints apply. Use the source and tests.",
+                               related_tasks=[]))
+        self.check(self.record("bypass", "Developer explicitly requested direct help with the prediction."))
+        self.check(self.record("observation", "The check calls the provider twice.", reference=ORIGINAL))
+        self.check(self.record("diagnosis", "The first acknowledgement was lost."))
+        self.check(self.record("reflection", "Preserve a distinction between evidence and direct help."))
+        self.check(self.record("close", "Finish the report-only review.", reference=ORIGINAL))
 
     def test_corrupt_task_is_reported_without_hiding_other_resumable_tasks(self):
         self.check(self.start())
